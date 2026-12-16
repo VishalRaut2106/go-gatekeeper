@@ -32,12 +32,7 @@ The server will start on port `8080` by default. You can access the web console 
 ### 2. Running the CLI Client
 To start a hosting session connected to your local server:
 ```bash
-go run ./cmd/cli host --server ws://localhost:8080/ws
-```
-
-To connect to a session as a guest:
-```bash
-go run ./cmd/cli join <session-code> --server ws://localhost:8080/ws
+go run ./cmd/cli -server "ws://localhost:8080/ws?role=host"
 ```
 
 ---

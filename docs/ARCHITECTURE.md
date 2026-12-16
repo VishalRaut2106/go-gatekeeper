@@ -12,14 +12,15 @@ Gatekeeper Shell is built around a standard hub-and-spoke real-time architecture
 
 ---
 
-## 1. Relay Server (`cmd/server`)
+## 1. Relay Server (`cmd/server` & `internal/`)
 
-The Relay Server acts purely as a dumb pipe with session management capabilities. It does **not** execute any shell commands. It is written in Go and uses `gorilla/websocket`.
+The Relay Server acts purely as a blind E2EE pipe with session management and SRE observability. It does **not** execute or decrypt any shell commands. It is written in Go and modularized across `internal/config`, `internal/metrics`, and `internal/relay`.
 
 ### Key Responsibilities
-- **Session Management:** Creating, tracking, and destroying session rooms.
-- **Message Routing:** Broadcasting stdout/stderr from the Host to all connected Guests.
-- **Observability:** Exposing `/health` and `/stats` endpoints for monitoring.
+- **Session Management & Replay Buffer:** Creating, tracking, idle-TTL evicting, and draining session rooms (`MAX_ROOMS`, `MAX_GUESTS_PER_ROOM`, `ROOM_IDLE_TTL`), plus a mutex-guarded circular ring buffer (`ROOM_HISTORY_FRAMES`, `ROOM_HISTORY_BYTES`) replaying recent encrypted `stdout`/`stderr` frames to reconnecting guests.
+- **Message Routing & Horizontal Scaling:** Routing encrypted frames locally via per-room hub goroutines and optionally fanning out across pods via Redis Pub/Sub (`REDIS_URL`).
+- **Security Hardening:** Trusted-proxy-aware `X-Forwarded-For`/`X-Forwarded-Proto` parsing, Origin validation, HTTP header timeouts, and 32KB WS frame caps.
+- **Observability:** Exposing `/healthz` (`/health`), `/readyz` (`503` while draining), `/stats` (code-safe), structured JSON `slog` logs, and `/metrics` (Prometheus).
 
 ---
 

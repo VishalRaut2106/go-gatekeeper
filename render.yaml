@@ -1,13 +1,25 @@
 services:
   - type: web
     name: gatekeeper-relay
-    env: go
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
     region: oregon
     plan: free
-    buildCommand: go build -ldflags="-s -w" -o gatekeeper-server ./cmd/server
-    startCommand: ./gatekeeper-server
-    healthCheckPath: /health
+    healthCheckPath: /healthz
     autoDeploy: false   # Deployments controlled by GitHub Actions (render-deploy.yml)
     envVars:
       - key: PORT
-        value: 10000
+        value: "10000"
+      - key: LOG_FORMAT
+        value: "json"
+      - key: MAX_ROOMS
+        value: "250"
+      - key: MAX_GUESTS_PER_ROOM
+        value: "20"
+      - key: ROOM_IDLE_TTL
+        value: "20m"
+      - key: ROOM_HISTORY_FRAMES
+        value: "64"
+      - key: ROOM_HISTORY_BYTES
+        value: "65536"

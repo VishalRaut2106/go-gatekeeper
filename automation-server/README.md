@@ -3,7 +3,7 @@
 [![Node.js](https://img.shields.io/badge/Node.js-22.x-339933?logo=node.js)](https://nodejs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?logo=typescript)](https://www.typescriptlang.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
-[![Gatekeeper](https://img.shields.io/badge/Gatekeeper-v2.1.2-77d49b)](https://gatekeeper.vishalraut.me/)
+[![Gatekeeper](https://img.shields.io/badge/Gatekeeper-v2.2.0-77d49b)](https://vishalraut2106.github.io/go-gatekeeper/)
 
 A production-grade, containerized Node.js & TypeScript automation server designed for the open-source npm package [`gatekeeper-shell`](https://www.npmjs.com/package/gatekeeper-shell), associated with the Go-based [Gatekeeper](https://github.com/VishalRaut2106/go-gatekeeper) zero-trust pair programming terminal sharing tool.
 
@@ -300,7 +300,7 @@ cd go-gatekeeper/automation-server
 cp .env.example .env
 docker compose up -d
 ```
-Reverse-proxy via Nginx or Caddy with automated HTTPS (`Caddyfile: monitor.vishalraut.me -> reverse_proxy localhost:4000`).
+Reverse-proxy via Nginx or Caddy with automated HTTPS (`Caddyfile: monitor.example.com -> reverse_proxy localhost:4000`).
 
 ---
 

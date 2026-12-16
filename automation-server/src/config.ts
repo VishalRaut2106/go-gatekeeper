@@ -1,8 +1,11 @@
+import crypto from 'crypto';
 import dotenv from 'dotenv';
 import path from 'path';
 
 // Load .env file if available
 dotenv.config();
+
+const INSECURE_PLACEHOLDER_KEY = 'gatekeeper-secret-key-change-me-in-production';
 
 export interface AppConfig {
   port: number;
@@ -11,6 +14,7 @@ export interface AppConfig {
   packageName: string;
   packageVersion: string;
   adminApiKey: string;
+  corsOrigins: string[];
   testTimeoutMs: number;
   testTempBaseDir: string | undefined;
   workerConcurrencyLimit: number;
@@ -33,7 +37,18 @@ export function loadConfig(): AppConfig {
       ? process.env.NPM_PACKAGE_NAME
       : 'gatekeeper-shell');
   const packageVersion = process.env.NPM_PACKAGE_VERSION || 'latest';
-  const adminApiKey = process.env.ADMIN_API_KEY || 'gatekeeper-secret-key-change-me-in-production';
+
+  const configuredKey = process.env.ADMIN_API_KEY?.trim();
+  if (nodeEnv === 'production' && (!configuredKey || configuredKey === INSECURE_PLACEHOLDER_KEY)) {
+    throw new Error('ADMIN_API_KEY must be set to a strong non-default secret in production');
+  }
+  const adminApiKey = configuredKey || crypto.randomBytes(24).toString('hex');
+
+  const corsOrigins = (process.env.CORS_ORIGIN || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
   const testTimeoutMs = parseInt(process.env.TEST_TIMEOUT_MS || '90000', 10);
   const testTempBaseDir = process.env.TEST_TEMP_BASE_DIR ? path.resolve(process.env.TEST_TEMP_BASE_DIR) : undefined;
   const workerConcurrencyLimit = parseInt(process.env.WORKER_CONCURRENCY_LIMIT || '1', 10);
@@ -52,6 +67,7 @@ export function loadConfig(): AppConfig {
     packageName,
     packageVersion,
     adminApiKey,
+    corsOrigins,
     testTimeoutMs,
     testTempBaseDir,
     workerConcurrencyLimit,

@@ -1,0 +1,6 @@
+apiVersion: v2
+name: gatekeeper-relay
+description: End-to-End Encrypted Go WebSocket terminal relay server with optional Redis Pub/Sub horizontal scaling
+type: application
+version: 0.1.0
+appVersion: "2.2.0"

@@ -1,0 +1,66 @@
+name: Load Test (k6)
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'cmd/server/**'
+      - 'internal/**'
+      - 'Dockerfile'
+      - 'tests/load/**'
+      - '.github/workflows/load-test.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  k6-benchmark:
+    name: k6 WebSocket Benchmark
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build relay container
+        run: docker build -t gatekeeper-relay:bench .
+
+      - name: Start relay container
+        run: |
+          docker run -d --name gk-bench \
+            -p 8080:8080 \
+            -e MAX_ROOMS=1000 \
+            gatekeeper-relay:bench
+
+          for i in $(seq 1 15); do
+            if curl -fsS http://127.0.0.1:8080/healthz >/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+
+      - name: Run k6 WebSocket benchmark
+        run: |
+          set -o pipefail
+          docker run --rm --network host \
+            -v "${{ github.workspace }}/tests/load:/scripts:ro" \
+            -e BASE_HTTP_URL=http://127.0.0.1:8080 \
+            -e BASE_WS_URL=ws://127.0.0.1:8080 \
+            grafana/k6:0.54.0 run \
+            --summary-trend-stats="avg,min,med,p(90),p(95),p(99),max" \
+            /scripts/ws_relay.js | tee /tmp/k6-output.txt
+
+      - name: Collect container metrics & write summary
+        if: always()
+        run: |
+          echo "## k6 WebSocket Benchmark Results" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          tail -n 45 /tmp/k6-output.txt >> "$GITHUB_STEP_SUMMARY" || true
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          docker stats --no-stream gk-bench || true
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "### Prometheus Snapshot" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          curl -fsS http://127.0.0.1:8080/metrics | grep -E "^gatekeeper_" >> "$GITHUB_STEP_SUMMARY" || true
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          docker rm -f gk-bench || true

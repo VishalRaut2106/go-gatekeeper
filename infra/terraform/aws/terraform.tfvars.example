@@ -1,0 +1,6 @@
+aws_region          = "us-east-1"
+instance_type       = "t3.micro"
+ssh_cidr            = null # Keep SSH closed publicly and use AWS SSM Session Manager
+github_repo         = "VishalRaut2106/go-gatekeeper"
+monthly_budget_usd  = "5"
+budget_alert_emails = ["you@example.com"]

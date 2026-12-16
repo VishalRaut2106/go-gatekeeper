@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: gatekeeper-dashboards
+    orgId: 1
+    folder: Gatekeeper SRE
+    type: file
+    disableDeletion: false
+    editable: true
+    options:
+      path: /etc/grafana/provisioning/dashboards

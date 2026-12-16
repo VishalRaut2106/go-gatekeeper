@@ -112,24 +112,23 @@ export async function getDatabase(): Promise<IDatabase> {
     return dbInstance;
   }
 
-  if (config.dbType === 'postgres' && config.databaseUrl) {
-    try {
-      const pgAdapter = new PostgresAdapter(config.databaseUrl);
-      await pgAdapter.init();
-      dbInstance = pgAdapter;
-      await initSchema(dbInstance);
-      return dbInstance;
-    } catch (err) {
-      logger.warn('Falling back to SQLite due to PostgreSQL initialization error.');
+  if (config.dbType === 'postgres') {
+    if (!config.databaseUrl) {
+      throw new Error('DATABASE_URL must be configured when DB_TYPE=postgres');
     }
+    const pgAdapter = new PostgresAdapter(config.databaseUrl);
+    await pgAdapter.init();
+    dbInstance = pgAdapter;
+    await initSchema(dbInstance, 'postgres');
+    return dbInstance;
   }
 
   dbInstance = new SQLiteAdapter(config.sqliteDbPath);
-  await initSchema(dbInstance);
+  await initSchema(dbInstance, 'sqlite');
   return dbInstance;
 }
 
-const EMBEDDED_SCHEMA = `
+const SQLITE_SCHEMA = `
 CREATE TABLE IF NOT EXISTS test_runs (
     id TEXT PRIMARY KEY,
     package_name TEXT NOT NULL,
@@ -171,18 +170,57 @@ CREATE TABLE IF NOT EXISTS package_metadata (
 );
 `;
 
-export async function initSchema(db: IDatabase): Promise<void> {
-  const statements = EMBEDDED_SCHEMA
+const POSTGRES_SCHEMA = `
+CREATE TABLE IF NOT EXISTS test_runs (
+    id TEXT PRIMARY KEY,
+    package_name TEXT NOT NULL,
+    target_version TEXT NOT NULL,
+    installed_version TEXT,
+    status TEXT NOT NULL,
+    trigger_type TEXT NOT NULL DEFAULT 'MANUAL',
+    exit_code INTEGER,
+    duration_ms INTEGER NOT NULL,
+    stdout TEXT,
+    stderr TEXT,
+    error_message TEXT,
+    created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_test_runs_created_at ON test_runs (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_test_runs_status ON test_runs (status);
+
+CREATE TABLE IF NOT EXISTS download_snapshots (
+    id SERIAL PRIMARY KEY,
+    period TEXT NOT NULL,
+    downloads INTEGER NOT NULL,
+    start_date TEXT NOT NULL,
+    end_date TEXT NOT NULL,
+    package_name TEXT NOT NULL,
+    raw_data TEXT,
+    created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_download_snapshots_period ON download_snapshots (period, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS package_metadata (
+    package_name TEXT PRIMARY KEY,
+    latest_version TEXT NOT NULL,
+    dist_tags TEXT NOT NULL,
+    homepage TEXT,
+    repository_url TEXT,
+    updated_at TEXT NOT NULL
+);
+`;
+
+export async function initSchema(db: IDatabase, dialect: 'sqlite' | 'postgres' = 'sqlite'): Promise<void> {
+  const schema = dialect === 'postgres' ? POSTGRES_SCHEMA : SQLITE_SCHEMA;
+  const statements = schema
     .split(';')
     .map((s) => s.trim())
     .filter((s) => s.length > 0);
 
   for (const stmt of statements) {
-    try {
-      await db.execute(stmt);
-    } catch (err: any) {
-      logger.debug(`Schema statement: ${err.message}`);
-    }
+    await db.execute(stmt);
   }
-  logger.info('Database schema verified/migrated successfully.');
+  logger.info(`Database schema verified/migrated successfully (${dialect}).`);
 }

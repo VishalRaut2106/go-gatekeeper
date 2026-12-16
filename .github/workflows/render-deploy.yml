@@ -6,7 +6,10 @@ on:
     paths:
       # Only redeploy when server code or config actually changes
       - 'cmd/server/**'
+      - 'internal/**'
       - 'web/**'
+      - 'Dockerfile'
+      - '.dockerignore'
       - 'render.yaml'
       - 'go.mod'
       - 'go.sum'

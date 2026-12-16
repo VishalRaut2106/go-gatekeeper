@@ -1,0 +1,15 @@
+# High-availability multi-replica profile with Redis Pub/Sub room routing
+replicaCount: 2
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 5
+  targetCPUUtilizationPercentage: 70
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+redis:
+  enabled: true
