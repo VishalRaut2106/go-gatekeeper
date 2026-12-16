@@ -40,20 +40,27 @@ jobs:
           done
 
       - name: Run k6 WebSocket benchmark
-        uses: grafana/k6-action@v0.3.1
-        with:
-          filename: tests/load/ws_relay.js
-          flags: --summary-trend-stats="avg,min,med,p(90),p(95),p(99),max" --summary-export=/tmp/k6-summary.json
-        env:
-          BASE_HTTP_URL: http://127.0.0.1:8080
-          BASE_WS_URL: ws://127.0.0.1:8080
+        run: |
+          set -o pipefail
+          docker run --rm --network host \
+            -v "${{ github.workspace }}/tests/load:/scripts:ro" \
+            -e BASE_HTTP_URL=http://127.0.0.1:8080 \
+            -e BASE_WS_URL=ws://127.0.0.1:8080 \
+            grafana/k6:0.54.0 run \
+            --summary-trend-stats="avg,min,med,p(90),p(95),p(99),max" \
+            /scripts/ws_relay.js | tee /tmp/k6-output.txt
 
       - name: Collect container metrics & write summary
         if: always()
         run: |
           echo "## k6 WebSocket Benchmark Results" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          tail -n 45 /tmp/k6-output.txt >> "$GITHUB_STEP_SUMMARY" || true
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
           docker stats --no-stream gk-bench || true
           echo "" >> "$GITHUB_STEP_SUMMARY"
           echo "### Prometheus Snapshot" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
           curl -fsS http://127.0.0.1:8080/metrics | grep -E "^gatekeeper_" >> "$GITHUB_STEP_SUMMARY" || true
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
           docker rm -f gk-bench || true

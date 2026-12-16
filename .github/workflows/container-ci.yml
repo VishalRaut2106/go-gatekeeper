@@ -106,7 +106,7 @@ jobs:
 
       - name: Scan PR image with Trivy
         if: github.event_name == 'pull_request'
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: gatekeeper-relay:pr-test
           format: table
@@ -129,7 +129,7 @@ jobs:
 
       - name: Generate CycloneDX SBOM with Trivy
         if: github.event_name != 'pull_request'
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}@${{ steps.build-and-push.outputs.digest }}
           format: cyclonedx
@@ -144,7 +144,7 @@ jobs:
 
       - name: Scan pushed image digest with Trivy
         if: github.event_name != 'pull_request'
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}@${{ steps.build-and-push.outputs.digest }}
           format: table
@@ -154,7 +154,7 @@ jobs:
 
       - name: Install Cosign
         if: github.event_name != 'pull_request'
-        uses: sigstore/cosign-installer@v3
+        uses: sigstore/cosign-installer@v4.1.4
 
       - name: Keylessly sign OCI image digest
         if: github.event_name != 'pull_request'
