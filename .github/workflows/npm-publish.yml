@@ -24,7 +24,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24'
           registry-url: 'https://registry.npmjs.org'
 
       # Strip the leading 'v' from the tag (v2.0.1 -> 2.0.1) and bump package.json + internal/config/config.go
@@ -41,11 +41,8 @@ jobs:
         run: npm pack --dry-run
 
       - name: Publish to npm
-        # --provenance: attaches a signed OIDC attestation proving this package
-        # came from this GitHub Actions run — bypasses 2FA/OTP requirement
-        run: npm publish --access public --provenance
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        # npm trusted publishing uses this workflow's OIDC identity.
+        run: npm publish --access public
 
       - name: Commit and push version bump
         run: |
