@@ -1,0 +1,56 @@
+groups:
+  - name: gatekeeper-relay-alerts
+    rules:
+      - alert: GatekeeperRelayDown
+        expr: up{job="gatekeeper-relay"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Gatekeeper relay instance down"
+          description: "Prometheus lost scrape connectivity to {{ $labels.instance }} for more than 1 minute."
+
+      - alert: GatekeeperHighRateLimitDrops
+        expr: rate(gatekeeper_ratelimit_drops_total[5m]) > 0.5
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Elevated WebSocket rate-limit rejections"
+          description: "More than 0.5 WebSocket upgrade requests/sec are hitting the per-IP rate limiter."
+
+      - alert: GatekeeperSlowConsumerDrops
+        expr: increase(gatekeeper_slow_consumer_drops_total[5m]) > 5
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Slow WebSocket guests dropped"
+          description: "{{ $value }} guest connections were disconnected due to full outbound buffers in 5m."
+
+      - alert: GatekeeperHighRoomUtilization
+        expr: gatekeeper_active_rooms > 400
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Relay room count approaching capacity"
+          description: "Active rooms ({{ $value }}) exceeded 80% of the default 500-room cap."
+
+      - alert: GatekeeperBrokerErrors
+        expr: increase(gatekeeper_broker_errors_total[5m]) > 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Redis Pub/Sub broker errors detected"
+          description: "Relay server observed {{ $value }} broker errors during {{ $labels.operation }}."
+
+      - alert: GatekeeperHighHTTP5xxRate
+        expr: sum(rate(gatekeeper_http_requests_total{status=~"5.."}[5m])) > 0.1
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "High HTTP 5xx error rate"
+          description: "HTTP 5xx responses exceeded 0.1/sec over the last 5 minutes."

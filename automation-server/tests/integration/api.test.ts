@@ -1,9 +1,10 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import request from 'supertest';
 import express from 'express';
 import { apiRouter } from '../../src/api/routes.js';
 import { getDatabase } from '../../src/database/db.js';
 import { config } from '../../src/config.js';
+import { npmClient } from '../../src/analytics/npmClient.js';
 
 describe('API Integration Endpoints', () => {
   let app: express.Express;
@@ -12,12 +13,19 @@ describe('API Integration Endpoints', () => {
     // Initialize in-memory or test database
     await getDatabase();
 
+    vi.spyOn(npmClient, 'fetchPackageDetails').mockResolvedValue({
+      name: 'gatekeeper-shell',
+      latestVersion: '2.2.0',
+      distTags: { latest: '2.2.0' },
+    });
+
     app = express();
     app.use(express.json());
     app.use('/api', apiRouter);
   });
 
   afterAll(async () => {
+    vi.restoreAllMocks();
     const db = await getDatabase();
     await db.close();
   });

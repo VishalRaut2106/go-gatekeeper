@@ -16,7 +16,19 @@ const app = express();
 const currentDir = typeof __dirname !== 'undefined' ? __dirname : path.dirname(fileURLToPath(import.meta.url));
 
 // Express Middlewares
-app.use(cors());
+app.use(
+  cors(
+    config.corsOrigins.length > 0
+      ? { origin: config.corsOrigins }
+      : { origin: false }
+  )
+);
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  next();
+});
 app.use(express.json());
 
 // Serve static dashboard UI

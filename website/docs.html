@@ -173,9 +173,9 @@ npx gatekeeper-shell</code></pre>
                 <p>When a host starts a session, they are provided with a unique relay URL. They share this URL with the guest.</p>
                 <p>The guest connects by passing the URL as an argument to the CLI:</p>
                 <div class="code-block">
-                    <button class="copy-btn" data-clipboard="npx gatekeeper-shell https://relay.vishalraut.me/YOUR_CODE">Copy</button>
+                    <button class="copy-btn" data-clipboard="npx gatekeeper-shell https://gatekeeper-relay.onrender.com/YOUR_CODE">Copy</button>
                     <pre><code><span class="comment"># Connect as a guest</span>
-npx gatekeeper-shell https://relay.vishalraut.me/YOUR_CODE</code></pre>
+npx gatekeeper-shell https://gatekeeper-relay.onrender.com/YOUR_CODE</code></pre>
                 </div>
                 <p>The host will receive a notification that a guest has joined, and the guest can immediately begin typing commands.</p>
             </section>
@@ -269,7 +269,7 @@ npx gatekeeper-shell https://relay.vishalraut.me/YOUR_CODE</code></pre>
                 <p>You can also pipe a session ID directly to the CLI for scripting:</p>
                 <div class="code-block">
                     <pre><code><span class="comment"># Use a specific session relay URL</span>
-npx gatekeeper-shell -server wss://relay.vishalraut.me/ws?session=MY_ID</code></pre>
+npx gatekeeper-shell -server wss://gatekeeper-relay.onrender.com/ws?session=MY_ID</code></pre>
                 </div>
             </section>
 

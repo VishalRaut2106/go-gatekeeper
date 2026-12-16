@@ -22,7 +22,7 @@ run-server:
 
 run-client:
 	@echo "==> Starting CLI Host..."
-	go run ./cmd/cli host --server ws://localhost:8080/ws
+	go run ./cmd/cli -server ws://localhost:8080/ws?role=host
 
 clean:
 	@echo "==> Cleaning build artifacts..."
