@@ -68,6 +68,7 @@ jobs:
       - name: Create KinD cluster
         uses: helm/kind-action@v1.15.2
         with:
+          cluster_name: kind
           node_image: kindest/node:v1.30.0
 
       - name: Load image into KinD
