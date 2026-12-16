@@ -42,9 +42,12 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Normalize OCI image name (lowercase)
+        id: image
+        env:
+          OWNER: ${{ github.repository_owner }}
         run: |
-          LOWER_OWNER=$(printf '%s' "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
-          echo "IMAGE_NAME=${LOWER_OWNER}/gatekeeper-relay" >> "$GITHUB_ENV"
+          LOWER_OWNER=$(printf '%s' "$OWNER" | tr '[:upper:]' '[:lower:]')
+          echo "name=${LOWER_OWNER}/gatekeeper-relay" >> "$GITHUB_OUTPUT"
 
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v3
@@ -64,7 +67,7 @@ jobs:
         id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          images: ${{ env.REGISTRY }}/${{ steps.image.outputs.name }}
           tags: |
             type=sha,format=long
             type=raw,value=latest,enable={{is_default_branch}}
@@ -111,7 +114,7 @@ jobs:
           image-ref: gatekeeper-relay:pr-test
           format: table
           exit-code: '1'
-          ignore-unfixed: true
+          ignore-unfixed: 'true'
           severity: 'CRITICAL,HIGH'
 
       - name: Build and push multi-arch image to GHCR
@@ -131,7 +134,7 @@ jobs:
         if: github.event_name != 'pull_request'
         uses: aquasecurity/trivy-action@v0.36.0
         with:
-          image-ref: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}@${{ steps.build-and-push.outputs.digest }}
+          image-ref: ${{ env.REGISTRY }}/${{ steps.image.outputs.name }}@${{ steps.build-and-push.outputs.digest }}
           format: cyclonedx
           output: sbom.cyclonedx.json
 
@@ -146,10 +149,10 @@ jobs:
         if: github.event_name != 'pull_request'
         uses: aquasecurity/trivy-action@v0.36.0
         with:
-          image-ref: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}@${{ steps.build-and-push.outputs.digest }}
+          image-ref: ${{ env.REGISTRY }}/${{ steps.image.outputs.name }}@${{ steps.build-and-push.outputs.digest }}
           format: table
           exit-code: '1'
-          ignore-unfixed: true
+          ignore-unfixed: 'true'
           severity: 'CRITICAL,HIGH'
 
       - name: Install Cosign
@@ -158,14 +161,16 @@ jobs:
 
       - name: Keylessly sign OCI image digest
         if: github.event_name != 'pull_request'
-        run: |
-          cosign sign --yes \
-            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}@${{ steps.build-and-push.outputs.digest }}
+        env:
+          IMAGE_REF: ${{ env.REGISTRY }}/${{ steps.image.outputs.name }}@${{ steps.build-and-push.outputs.digest }}
+        run: cosign sign --yes "$IMAGE_REF"
 
       - name: Attest CycloneDX SBOM to image digest
         if: github.event_name != 'pull_request'
+        env:
+          IMAGE_REF: ${{ env.REGISTRY }}/${{ steps.image.outputs.name }}@${{ steps.build-and-push.outputs.digest }}
         run: |
           cosign attest --yes \
             --type cyclonedx \
             --predicate sbom.cyclonedx.json \
-            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}@${{ steps.build-and-push.outputs.digest }}
+            "$IMAGE_REF"

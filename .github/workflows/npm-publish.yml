@@ -25,7 +25,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '24'
-          registry-url: 'https://registry.npmjs.org'
 
       # Strip the leading 'v' from the tag (v2.0.1 -> 2.0.1) and bump package.json + internal/config/config.go
       - name: Set package version
@@ -41,8 +40,8 @@ jobs:
         run: npm pack --dry-run
 
       - name: Publish to npm
-        # npm trusted publishing uses this workflow's OIDC identity.
-        run: npm publish --access public
+        # npm trusted publishing uses this workflow's OIDC identity (no registry-url/NODE_AUTH_TOKEN).
+        run: npm publish --access public --provenance
 
       - name: Commit and push version bump
         run: |
