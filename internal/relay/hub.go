@@ -576,7 +576,8 @@ func (r *Room) run() {
 
 		case client := <-r.unregister:
 			r.touch()
-			if client.role == "guest" {
+			switch client.role {
+			case "guest":
 				r.mu.Lock()
 				_, ok := r.Guests[client]
 				if ok {
@@ -591,7 +592,7 @@ func (r *Room) run() {
 					r.destroy("", false)
 					return
 				}
-			} else if client.role == "host" {
+			case "host":
 				r.hub.logger.Info("host disconnected", "room", r.Code)
 				r.destroy("\nHost disconnected — session ended.\n", true)
 				return

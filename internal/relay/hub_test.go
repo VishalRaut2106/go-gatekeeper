@@ -280,7 +280,7 @@ func TestRoomCapacityLimitEnforced(t *testing.T) {
 	if err != nil {
 		t.Fatalf("first host dial: %v", err)
 	}
-	defer c1.Close()
+	defer func() { _ = c1.Close() }()
 
 	_, resp, err := websocket.DefaultDialer.Dial(wsURL, nil)
 	if err == nil {
@@ -341,7 +341,7 @@ func TestReadPumpEnforcesMessageSizeLimit(t *testing.T) {
 	if err != nil {
 		t.Fatalf("dial: %v", err)
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	var roomInfo Message
 	if err := conn.ReadJSON(&roomInfo); err != nil {
@@ -390,7 +390,7 @@ func TestRedisMultiReplicaRelay(t *testing.T) {
 	if err != nil {
 		t.Fatalf("host dial pod A: %v", err)
 	}
-	defer hostConn.Close()
+	defer func() { _ = hostConn.Close() }()
 
 	var roomInfo Message
 	if err := hostConn.ReadJSON(&roomInfo); err != nil {
@@ -402,7 +402,7 @@ func TestRedisMultiReplicaRelay(t *testing.T) {
 	if err != nil {
 		t.Fatalf("guest dial pod B: %v", err)
 	}
-	defer guestConn.Close()
+	defer func() { _ = guestConn.Close() }()
 
 	time.Sleep(100 * time.Millisecond)
 
@@ -448,7 +448,7 @@ func TestReconnectingGuestReceivesBufferedHistoryAndHandshakeMetric(t *testing.T
 	if err != nil {
 		t.Fatalf("host dial: %v", err)
 	}
-	defer hostConn.Close()
+	defer func() { _ = hostConn.Close() }()
 
 	var roomInfo Message
 	if err := hostConn.ReadJSON(&roomInfo); err != nil {
@@ -472,7 +472,7 @@ func TestReconnectingGuestReceivesBufferedHistoryAndHandshakeMetric(t *testing.T
 	if err != nil {
 		t.Fatalf("guest dial: %v", err)
 	}
-	defer guestConn.Close()
+	defer func() { _ = guestConn.Close() }()
 
 	want := []Message{
 		{Type: "stdout", Data: "enc-line-1"},
@@ -536,7 +536,7 @@ func TestRedisMultiReplicaHistoryReplay(t *testing.T) {
 	if err != nil {
 		t.Fatalf("host dial pod A: %v", err)
 	}
-	defer hostConn.Close()
+	defer func() { _ = hostConn.Close() }()
 
 	var roomInfo Message
 	if err := hostConn.ReadJSON(&roomInfo); err != nil {
@@ -556,7 +556,7 @@ func TestRedisMultiReplicaHistoryReplay(t *testing.T) {
 	if err != nil {
 		t.Fatalf("guest dial pod B: %v", err)
 	}
-	defer guestConn.Close()
+	defer func() { _ = guestConn.Close() }()
 
 	for i, exp := range []struct{ typ, data string }{
 		{"stdout", "prior-output-1"},

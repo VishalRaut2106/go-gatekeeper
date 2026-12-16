@@ -1,6 +1,6 @@
 import http from 'k6/http';
 import { WebSocket } from 'k6/experimental/websockets';
-import { setTimeout, clearTimeout } from 'k6/experimental/timers';
+import { setTimeout, clearTimeout } from 'k6/timers';
 import { check, sleep } from 'k6';
 import { Counter, Rate, Trend } from 'k6/metrics';
 

@@ -137,7 +137,7 @@ func main() {
 		log.Fatalf("Failed to connect to relay server: %v", err)
 	}
 	wsConn = conn
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	initE2E()
 	fmt.Println("🔒 AES-GCM End-to-End Encryption initialized.")
